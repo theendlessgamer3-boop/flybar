@@ -69,14 +69,14 @@ requests, all over HTTPS:
 
 Your settings and today's highlights are kept on the bar only.
 
-## Why a plane is not on Flightradar24
+## Why a plane looks different on other flight trackers
 
 - **Location:** automatic location comes from your internet provider and can be a few kilometres off. Fill in your
   postal code in settings so "overhead" means over your house.
-- **Different feeds:** adsb.fi shows every plane its receivers hear, including private jets and charters that
-  Flightradar24 hides on request, and shows callsigns (ACA603, HRT510) where Flightradar24 shows flight numbers (AC603).
-- **To look one up:** the back display shows the registration (C-FLMS, N655DL); search it on Flightradar24, or find the
-  plane at https://globe.adsb.fi, which shows the same data FlyBar uses.
+- **Different feeds:** adsb.fi shows every plane its receivers hear, including private jets and charters that some
+  trackers hide on request, and shows callsigns (ACA603, HRT510) where others show flight numbers (AC603).
+- **To look one up:** the back display shows the registration (C-FLMS, N655DL); search for it, or find the plane at
+  https://globe.adsb.fi, which shows the same data FlyBar uses.
 
 ## Controls
 
