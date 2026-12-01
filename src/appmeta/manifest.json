@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "id": "app.endlesspc.flybar",
+  "name": "FlyBar",
+  "version": "0.1.0",
+  "api_version": "27.14.0",
+  "description": "The planes flying over you right now: airline, route, aircraft and altitude.",
+  "author": "Austin Pacheco",
+  "heap_size_kib": 256
+}

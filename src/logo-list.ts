@@ -1,0 +1,2 @@
+// Written by tools/draw-logos.mjs: the airlines with a symbol in images/logo_XXX.png.
+export const LOGO_CODES = "ACA WJA POE FLE TSC SWG DAL UAL AAL SWA SCX FDX UPS DHL KLM BAW DLH LOT AFR SWR AUA EDW EIN ICE FIN VIR IBE THY UAE SVA RJA ELY ETH PIA AIC CPA CAL KAL JAL ANA SIA QFA ANZ CCA CSN CES HVN EVA LAN TAM";

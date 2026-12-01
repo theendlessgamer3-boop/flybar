@@ -1,0 +1,134 @@
+{
+  "format_version": 1,
+  "version": 8,
+  "fields": {
+    "location": {
+      "type": "geolocation",
+      "label": "Location (Auto finds it from your internet)",
+      "default": {
+        "mode": "auto",
+        "name": "Auto"
+      }
+    },
+    "address": {
+      "type": "string",
+      "label": "Address or postal code (optional, overrides location)",
+      "default": "",
+      "max_length": 100
+    },
+    "show_logo": {
+      "type": "boolean",
+      "label": "Show airline logo",
+      "default": true
+    },
+    "show_planes": {
+      "type": "enum",
+      "label": "Planes to show",
+      "default": "all",
+      "options": [
+        {
+          "value": "all",
+          "label": "All planes"
+        },
+        {
+          "value": "airlines",
+          "label": "Airline flights only"
+        },
+        {
+          "value": "big",
+          "label": "No small planes or helicopters"
+        }
+      ]
+    },
+    "heads_up": {
+      "type": "boolean",
+      "label": "Show planes about to pass over (countdown)",
+      "default": true
+    },
+    "rare_alerts": {
+      "type": "boolean",
+      "label": "Tag rare and military planes",
+      "default": true
+    },
+    "chime": {
+      "type": "boolean",
+      "label": "Chime for rare planes and emergencies",
+      "default": false
+    },
+    "chime_volume": {
+      "type": "enum",
+      "label": "Chime volume (the bar's own volume applies too)",
+      "default": "medium",
+      "options": [
+        {
+          "value": "soft",
+          "label": "Soft"
+        },
+        {
+          "value": "medium",
+          "label": "Medium"
+        },
+        {
+          "value": "loud",
+          "label": "Loud"
+        }
+      ]
+    },
+    "chime_night": {
+      "type": "boolean",
+      "label": "No chime at night",
+      "default": true
+    },
+    "chime_from": {
+      "type": "time",
+      "label": "No chime from",
+      "default": "22:00"
+    },
+    "chime_to": {
+      "type": "time",
+      "label": "No chime until",
+      "default": "08:00"
+    },
+    "blink_new": {
+      "type": "boolean",
+      "label": "Blink the light when a new plane arrives",
+      "default": true
+    },
+    "quiet_hours": {
+      "type": "boolean",
+      "label": "Quiet hours (no blinking or chime, dimmed screen)",
+      "default": false
+    },
+    "quiet_from": {
+      "type": "time",
+      "label": "Quiet hours start",
+      "default": "23:00"
+    },
+    "quiet_to": {
+      "type": "time",
+      "label": "Quiet hours end",
+      "default": "07:00"
+    },
+    "radius_nm": {
+      "type": "integer",
+      "label": "Overhead radius (nautical miles)",
+      "min": 1,
+      "max": 25,
+      "step": 1,
+      "default": 4
+    },
+    "max_alt_ft": {
+      "type": "integer",
+      "label": "Highest altitude to show (ft)",
+      "min": 1000,
+      "max": 50000,
+      "step": 1000,
+      "default": 45000
+    },
+    "metric": {
+      "type": "boolean",
+      "label": "Metric units (m, km/h, km)",
+      "default": false
+    }
+  }
+}
