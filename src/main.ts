@@ -932,7 +932,7 @@ function basePages(p: Plane, r: Route | null | undefined, cfg: Config): Page[] {
   return pages;
 }
 
-/** The quiet screen's second line: three dots filling in, and now and then the last plane and how long ago. */
+/** The title card's second line: scanning the sky, and now and then the last plane and how many passed today. */
 function quietLine(v: View, wide: boolean): string {
   const phase = v.page % 9;
   if (v.last && phase >= 3 && phase < 6) {
@@ -940,7 +940,7 @@ function quietLine(v: View, wide: boolean): string {
     return cut(`LAST ${name} ${ago(v.last.at)}`, wide ? 16 : 12);
   }
   if (v.today > 0 && phase >= 6) return `${v.today} TODAY`;
-  return "OVERHEAD NOW";
+  return wide ? "SCANNING THE SKY" : "SCANNING SKY";
 }
 
 /** Same ids in every state, so nothing is left behind when the screen changes. */
@@ -961,11 +961,12 @@ function frontFrame(v: View): El[] {
 
   if (!p) {
     const err = v.status === "error";
-    els.push(pixels("tile", 0, 0, TILE, err ? "#5A1E1EFF" : C_IDLE, 1, false, !wide));
+    // The title card: the amber plane of the app's icon and its name, with what it is doing underneath.
+    els.push(pixels("tile", 0, 0, TILE, C_IDLE, 1, false, false));
     els.push(logoEl(null));
-    els.push(pixels("badge", 3, 4, PLANE_M, err ? "#FF7070FF" : "#7FB8FFFF", 3, false, !wide));
+    els.push(pixels("badge", 3, 4, PLANE_M, err ? "#FF7070FF" : C_PLANE, 3, false, !wide));
     els.push(text("code", 8, 8, " ", "small", WHITE, "center"));
-    els.push(text("from", L, 0, !v.cfg.located ? "SET HOME" : err ? "NO SIGNAL" : "NO PLANES", "small", WHITE));
+    els.push(text("from", L, 0, "FLYBAR", "small", WHITE));
     els.push(pixels("plane", 40, 2, PLANE_S, C_PLANE, 3, false, false));
     els.push(text("to", 68, 0, " ", "small", WHITE, "top_right"));
     els.push(text("flight", 69, 0, " ", "small", C_FLIGHT, "top_right"));
@@ -973,7 +974,7 @@ function frontFrame(v: View): El[] {
     els.push(rect("track", L, 8, trackW, 1, NONE));
     els.push(rect("trackfill", L, 8, 1, 1, NONE));
     els.push(
-      text("l2", L, 10, !v.cfg.located ? "IN SETTINGS" : err ? cut(v.error.toUpperCase(), wide ? 15 : 11) : quietLine(v, wide), "tiny", err ? "#FF9090FF" : DIM),
+      text("l2", L, 10, !v.cfg.located ? "SET LOCATION" : err ? cut(v.error.toUpperCase(), wide ? 15 : 11) : quietLine(v, wide), "tiny", err ? "#FF9090FF" : DIM),
     );
     return els;
   }

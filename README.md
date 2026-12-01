@@ -29,7 +29,8 @@ or the BUSY Bar's web page) and fill in **Address or postal code**, e.g. `90210`
 
 ## Using it
 
-- It stays on the plane over you until that plane has passed, then shows the next one, or **NO PLANES / OVERHEAD NOW**.
+- It stays on the plane over you until that plane has passed, then shows the next one; with none overhead it shows
+  the FlyBar title card, **SCANNING SKY**, now and then with the last plane and how many passed today.
 - While nothing is overhead, a plane on its way shows early with a countdown (**OVER 0:45**); then it stays on screen
   as it flies over.
 - **LOOK NE HIGH**, **LOOK SW LOW** or **LOOK UP**: which way to look, and how high in the sky.
