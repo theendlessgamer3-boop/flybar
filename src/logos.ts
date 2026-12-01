@@ -43,7 +43,7 @@ export function logoPath(icao: string | null): string | null {
   return `images/logo_${icao}.png`;
 }
 
-/** The two-letter code written on an airline's badge (AC, DL, 5X) and its color, or null without a badge. */
+/** The letters written on an airline's badge, its initials as people know it (AC, SW, WJ, UPS) and its color, or null without a badge. */
 export function badgeText(icao: string | null): { code: string; color: string } | null {
   const b = icao ? BADGES[icao] : undefined;
   return b ? { code: b[0], color: b[1] } : null;

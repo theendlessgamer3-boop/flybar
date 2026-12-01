@@ -17,13 +17,13 @@ internet provider is, often a few kilometres off. For "overhead" to mean over yo
 
    | Where you live | Type | For example |
    | --- | --- | --- |
-   | Canada | your postal code, with or without the space | `M9W 5L7` or `m9w5l7` |
+   | Canada | your postal code, with or without the space | `K1A 0B1` or `k1a0b1` |
    | United States | your 5-digit ZIP code (ZIP+4 works too) | `90210` or `02108-1234` |
-   | Anywhere | a street address with its city | `350 5th Ave, New York` or `301 Front St W, Toronto` |
-   | Anywhere | a nearby intersection or landmark with its city | `Yonge and Bloor, Toronto` |
+   | Anywhere | a street address with its city | `350 5th Ave, New York` or `111 Wellington St, Ottawa` |
+   | Anywhere | a nearby intersection or landmark with its city | `Granville and Georgia, Vancouver` |
 
 3. Save. There is no autofill or list to pick from: FlyBar looks the text up when it is saved.
-4. Check what it found. Within a few seconds the front display shows the neighbourhood (for example **ETOBICOKE** or
+4. Check what it found. Within a few seconds the front display shows the neighbourhood (for example **CENTRETOWN** or
    **NEAR SEATTLE**) between **SCANNING SKY** and the other lines, and the back display says **Near ...** with
    "Is that you?" for the first few minutes.
 5. If the place is wrong, type a street address instead: ZIP codes cover a wide area and a few are placed oddly in
@@ -40,6 +40,8 @@ Nominatim) for anything else, and nothing else is sent.
 | Location | Auto (default) finds you from your internet connection; or pick a place on the map |
 | Address or postal code | Optional. When filled in, it wins over Location |
 | Show airline badge | On: the airline's badge at the left. Off: more room for the flight number and details |
+| Sky background | The sky over you behind the front display, following the time of day (on by default). Off: plain black |
+| Show the live weather in the sky | Clouds, rain, snow, fog and storms as they are outside (on by default). Off: a fair sky, and the weather is never looked up |
 | Planes to show | All planes, airline flights only, or everything except small planes and helicopters |
 | Show planes about to pass over | A plane heading your way shows up to 2 minutes early, with a countdown |
 | Tag rare and military planes | A380s, 747s, freighters like the Dreamlifter, warbirds and military flights get a colored tag |
@@ -68,9 +70,16 @@ Nominatim) for anything else, and nothing else is sent.
   the altitude, speed and distance.
 - When the sky is quiet it shows the last plane that flew over and how many passed today; the back display shows
   today's highlights: the farthest trip, the biggest plane and the busiest airline.
-- Each airline gets a badge in its livery colors with its two-letter code (AC, DL, UA, 5X), about 55 of them in
+- Each airline gets a badge in its livery colors with letters you can read at a glance (AC for Air Canada, WJ for WestJet, SW for Southwest, UPS), about 55 of them in
   their own colors; regional flights show the airline they fly for (Jazz as Air Canada, Envoy as American; Republic
   and SkyWest by the hub they fly to or from). Every other airline gets a badge in a color of its own.
+- Behind the front display is the sky over you, as if you looked up from your window toward the sun's side of the
+  sky. Its colors follow the real sun (night, dawn, golden hour, day, sunset, dusk), the sun and the moon stand
+  where they really are (the moon in today's phase), and stars come out on clear nights, with a shooting star now
+  and then. With the live weather on, the clouds are as thick as the real cloud cover and drift with the wind, and
+  rain, drizzle, snow, fog and thunderstorms show when they happen. Along the bottom is a row of rooftops: windows
+  light up in the evening and snow settles on the roofs. The plane on the screen crosses the sky as it really flies
+  over you: high planes draw a contrail that fades and spreads out, and at night it blinks its lights.
 - Wheel: look at another plane nearby (for 30 seconds). OK: next line of info. Start: refresh now. Back: quit.
 
 ## Where the data comes from
@@ -78,7 +87,9 @@ Nominatim) for anything else, and nothing else is sent.
 All free and without an account or key: live positions from [adsb.fi](https://adsb.fi) (every 15 s), routes from
 [adsbdb](https://www.adsbdb.com), automatic location from [ipwho.is](https://ipwho.is) (ipapi.co as a backup),
 US ZIP codes from [Zippopotam.us](https://zippopotam.us), other addresses and postal codes from
-[Photon](https://photon.komoot.io) (OpenStreetMap; Nominatim as a backup). Routes are looked up by flight number and are sometimes out of date;
+[Photon](https://photon.komoot.io) (OpenStreetMap; Nominatim as a backup), the weather for the sky from
+[Open-Meteo](https://open-meteo.com) (every 15 minutes). The sun, the moon and the sky's colors are worked out on
+the bar from the time and your location. Routes are looked up by flight number and are sometimes out of date;
 FlyBar turns a route around when the plane is clearly flying it the other way. The badges show
 airline colors and codes only, no airline's logo or mark.
 
@@ -92,6 +103,8 @@ requests, all over HTTPS:
 - **ipwho.is** (or ipapi.co) sees your internet address once, when the location is automatic, to find your city.
 - **Zippopotam.us** (a US ZIP code) or **Photon** (or Nominatim; anything else) gets the address or postal code you
   type in settings, once, to find where it is.
+- **Open-Meteo** is asked for the weather in your area, rounded to about a kilometre, every 15 minutes while the
+  sky background and its live weather are on. Turn off **Show the live weather in the sky** and it is never asked.
 - **adsbdb** is asked about flight numbers (ACA603), not about you.
 
 Your settings and today's highlights are kept on the bar only.

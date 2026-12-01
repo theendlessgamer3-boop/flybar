@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "version": 8,
+  "version": 10,
   "fields": {
     "location": {
       "type": "geolocation",
@@ -19,6 +19,16 @@
     "show_logo": {
       "type": "boolean",
       "label": "Show airline badge",
+      "default": true
+    },
+    "sky": {
+      "type": "boolean",
+      "label": "Sky background (follows the time of day)",
+      "default": true
+    },
+    "sky_weather": {
+      "type": "boolean",
+      "label": "Show the live weather in the sky",
       "default": true
     },
     "show_planes": {

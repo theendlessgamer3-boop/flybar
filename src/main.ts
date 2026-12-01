@@ -4,6 +4,7 @@ import manifest from "./appmeta/manifest.json";
 import { airlineColor, shortAirline, wantsDarkText } from "./airlines";
 import { aircraftName } from "./aircraft";
 import { BRAND_IATA, badgeText, brandOf, logoPath } from "./logos";
+import { FAIR, skyTickMs, skyXpm, weatherOf, weatherWord, type SkyPlane, type Weather } from "./sky";
 
 
 /**
@@ -115,6 +116,8 @@ interface Config {
   quiet: boolean;
   quietFrom: number;
   quietTo: number;
+  /** The sky behind the front display: with the real weather, the sky alone (always fair), or none. */
+  sky: "weather" | "sky" | "off";
 }
 
 function defaultConfig(): Config {
@@ -139,6 +142,7 @@ function defaultConfig(): Config {
     quiet: false,
     quietFrom: 23 * 60,
     quietTo: 7 * 60,
+    sky: "weather",
   };
 }
 
@@ -170,6 +174,7 @@ function applyPrefs(cfg: Config, values: Record<string, unknown>): void {
   cfg.quiet = values.quiet_hours === true;
   cfg.quietFrom = minutes(values.quiet_from, 23 * 60);
   cfg.quietTo = minutes(values.quiet_to, 7 * 60);
+  cfg.sky = values.sky === false ? "off" : values.sky_weather === false ? "sky" : "weather";
 }
 
 /** Whether the time now falls between two times of day (minutes after midnight); the span may cross midnight. */
@@ -243,11 +248,18 @@ function num(v: string | null): number | null {
 }
 
 /** Keeps only printable ASCII: the bar's fonts draw a box for anything else. */
+/** Letters with accents as plain ones (Montréal -> Montreal, São Paulo -> Sao Paulo); other characters dropped. */
+const LATIN1 = "A,A,A,A,A,A,AE,C,E,E,E,E,I,I,I,I,D,N,O,O,O,O,O,,O,U,U,U,U,Y,TH,ss,a,a,a,a,a,a,ae,c,e,e,e,e,i,i,i,i,d,n,o,o,o,o,o,,o,u,u,u,u,y,th,y".split(",");
+const EXT_A = "AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs";
 function ascii(s: string): string {
   let out = "";
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
-    out += c >= 32 && c < 127 ? s.charAt(i) : "";
+    if (c >= 32 && c < 127) out += s.charAt(i);
+    else if (c >= 0xc0 && c <= 0xff) out += LATIN1[c - 0xc0];
+    else if (c >= 0x100 && c < 0x100 + EXT_A.length) out += EXT_A.charAt(c - 0x100);
+    else if (c === 0x2019 || c === 0x2018) out += "'";
+    else if (c === 0x2013 || c === 0x2014) out += "-";
   }
   return out.trim();
 }
@@ -716,6 +728,35 @@ function logoEl(path: string | null): El {
   return { id: "logo", type: "image", path: path || lastLogo, x: 0, y: 0, align: "top_left", z_index: 1, opacity: path ? 100 : 0 };
 }
 
+/** The sky behind everything on the front display; its picture is kept until the sky moves on. */
+let skyCache = { key: "", data: "" };
+function skyEl(v: View): El {
+  const on = v.cfg.sky !== "off" && v.cfg.located;
+  const weather = v.cfg.sky === "weather" && v.weather ? v.weather : FAIR;
+  if (on) {
+    const now = Date.now();
+    const p = v.planes[v.index];
+    const plane: SkyPlane | null =
+      p && p.dir !== null && p.alt !== null && p.gs !== null && p.track !== null
+        ? {
+            east: p.dst * Math.sin((p.dir * Math.PI) / 180),
+            north: p.dst * Math.cos((p.dir * Math.PI) / 180),
+            alt: p.alt,
+            gs: p.gs,
+            track: p.track,
+            at: v.polledAt,
+            range: lookRadius(v.cfg),
+          }
+        : null;
+    const key = `${Math.floor(now / skyTickMs(weather))}|${v.cfg.lat}|${v.cfg.lon}|${JSON.stringify(weather)}|${p ? p.hex : ""}|${v.polledAt}`;
+    if (skyCache.key !== key) {
+      skyCache = { key: "", data: "" };
+      skyCache = { key, data: skyXpm({ lat: v.cfg.lat, lon: v.cfg.lon, at: now, weather, plane }) };
+    }
+  } else if (!skyCache.data) skyCache = { key: "none", data: "! XPM2\n1 1 1 1\n. c none\n." };
+  return { id: "sky", type: "xpmbitmap", data: skyCache.data, x: 0, y: 0, align: "top_left", z_index: 0, opacity: on ? 100 : 0 };
+}
+
 /** A 16x16 badge with rounded corners. */
 const TILE = [
   "..############..",
@@ -789,6 +830,10 @@ interface View {
   polls: number;
   /** When the app started, to explain an automatic location for its first minutes. */
   started: number;
+  /** The weather outside, for the sky; null until it is known (or when it is not looked up). */
+  weather: Weather | null;
+  /** When the planes were last reported, for drawing the shown one moving on between reports. */
+  polledAt: number;
 }
 
 /** Today's highlights, kept across launches of the same day. */
@@ -932,14 +977,23 @@ function basePages(p: Plane, r: Route | null | undefined, cfg: Config): Page[] {
   return pages;
 }
 
-/** Where FlyBar is watching, without how it found out: "Etobicoke". */
+/** Where FlyBar is watching, without how it found out: "Centretown". */
 function placeName(cfg: Config): string {
   return cfg.located ? cfg.place.replace(/ \((auto|address)\)$/, "") : "";
 }
 
+/** "LIGHT SNOW -3C", "CLEAR 72F": the weather outside, for the title card. */
+function weatherLine(w: Weather, metric: boolean): string {
+  const word = weatherWord(w);
+  if (w.temp === null) return word;
+  const t = Math.round(metric ? w.temp : (w.temp * 9) / 5 + 32);
+  return `${word} ${t}${metric ? "C" : "F"}`;
+}
+
 /** The title card's second line: scanning the sky, and now and then the last plane and how many passed today. */
 function quietLine(v: View, wide: boolean): string {
-  const phase = v.page % 12;
+  const phase = v.page % 15;
+  if (v.weather && v.cfg.sky === "weather" && phase >= 12) return cut(weatherLine(v.weather, v.cfg.metric), wide ? 16 : 12);
   const place = placeName(v.cfg);
   if (place && phase >= 3 && phase < 6) {
     const max = wide ? 16 : 12;
@@ -962,6 +1016,7 @@ function frontFrame(v: View): El[] {
   /** Where the text starts: after the badge, or at the left edge without it. */
   const L = wide ? 0 : 19;
   const trackW = 69 - L;
+  els.push(skyEl(v));
 
   // A thin bar per plane overhead on the right edge, the shown one bright.
   const n = v.planes.length > 1 ? Math.min(v.planes.length, MAX_PLANES) : 0;
@@ -1001,7 +1056,7 @@ function frontFrame(v: View): El[] {
     const bt = badgeText(pre);
     els.push(pixels("tile", 0, 0, TILE, color, 1, false, false));
     els.push(pixels("badge", 3, 4, PLANE_M, WHITE, 3, false, false));
-    els.push(text("code", 8, 8, bt ? bt.code : " ", "small", bt ? bt.color : WHITE, "center"));
+    els.push(text("code", 8, 8, bt ? bt.code : " ", bt && bt.code.length > 2 ? "tiny" : "small", bt ? bt.color : WHITE, "center"));
   } else {
     els.push(pixels("tile", 0, 0, TILE, color, 1, false, !wide));
     els.push(pixels("badge", 3, 4, PLANE_M, WHITE, 3, false, !wide && !code));
@@ -1415,7 +1470,7 @@ async function geocode(address: string, near: Found | null): Promise<Found | nul
   }
 
   // A US ZIP code alone (90210, 02108-1234) is looked up as one, since other countries use five-digit postcodes too
-  // and a plain search can land in Spain or Finland. Canadian postal codes (M9W 5L7) are unique: the search finds them.
+  // and a plain search can land in Spain or Finland. Canadian postal codes (K1A 0B1) are unique: the search finds them.
   const zip = /^\s*(\d{5})(?:-\d{4})?\s*$/.exec(address);
   let found: Found | null = null;
   if (zip) {
@@ -1448,7 +1503,7 @@ async function geocode(address: string, near: Found | null): Promise<Found | nul
     const c = f && f.geometry && f.geometry.coordinates;
     if (c && validCoords(Number(c[1]), Number(c[0]))) {
       const pr = f.properties ?? {};
-      // The neighbourhood when there is one (Etobicoke), else the city: what is shown to say where it looked.
+      // The neighbourhood when there is one (Centretown), else the city: what is shown to say where it looked.
       found = { lat: Number(c[1]), lon: Number(c[0]), city: ascii(pr.district || pr.locality || pr.city || pr.name || pr.street || address) };
     }
   } catch (err) {
@@ -1463,7 +1518,7 @@ async function geocode(address: string, near: Found | null): Promise<Found | nul
       const d = (await res.json()) as Array<{ lat?: string; lon?: string; name?: string; display_name?: string }>;
       const f = d[0];
       if (f && validCoords(Number(f.lat), Number(f.lon))) {
-        // "M9W 5L7, Etobicoke, Toronto, ..." -> "Etobicoke".
+        // "K1A 0B1, Centretown, Ottawa, ..." -> "Centretown".
         const parts = String(f.display_name ?? "").split(",").map((x) => x.trim());
         found = { lat: Number(f.lat), lon: Number(f.lon), city: ascii(parts[1] || f.name || address) };
       }
@@ -1525,6 +1580,20 @@ async function readConfig(): Promise<Config> {
   return cfg;
 }
 
+/** The weather outside from Open-Meteo (free, no key), for the sky: asked for your area rounded to about 1 km. */
+async function fetchWeather(cfg: Config): Promise<Weather> {
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${cfg.lat.toFixed(2)}&longitude=${cfg.lon.toFixed(2)}` +
+    `&current=weather_code,cloud_cover,wind_speed_10m,temperature_2m`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const d = (await res.json()) as { current?: Record<string, unknown> };
+  const c = d.current;
+  if (!c || typeof c.weather_code !== "number") throw new Error("no weather in the answer");
+  const n = (x: unknown, f: number): number => (typeof x === "number" && isFinite(x) ? x : f);
+  return weatherOf(c.weather_code, n(c.cloud_cover, 0), n(c.wind_speed_10m, 8), typeof c.temperature_2m === "number" ? c.temperature_2m : null);
+}
+
 function main(): void {
   const report = (where: string) => (err: unknown) =>
     console.error(`${TAG}: ${where}: ${String((err as { message?: unknown })?.message ?? err)}`);
@@ -1543,6 +1612,8 @@ function main(): void {
     trails: {},
     polls: 0,
     started: Date.now(),
+    weather: null,
+    polledAt: 0,
   };
   view.cfg.located = true;
   view.cfg.blink = false;
@@ -1623,7 +1694,9 @@ function main(): void {
     const changed: El[] = [];
     for (let i = 0; i < all.length; i++) {
       // The radar's picture is big: compare it by what it was drawn from, not by a copy of it.
-      const key = all[i].id === "b_radar" ? radarCache.key : JSON.stringify(all[i]);
+      const id = all[i].id;
+      const key =
+        id === "b_radar" ? radarCache.key : id === "sky" ? `${skyCache.key}|${String(all[i].opacity)}` : JSON.stringify(all[i]);
       if (sent[all[i].id] !== key) {
         changed.push(all[i]);
         sent[all[i].id] = key;
@@ -1711,6 +1784,7 @@ function main(): void {
         view.blips = got.blips;
         view.trails = trails;
         view.polls += 1;
+        view.polledAt = Date.now();
         const before = view.planes;
         view.planes = planes;
 
@@ -1809,6 +1883,43 @@ function main(): void {
     draw();
   }, PAGE_MS);
 
+  // The sky moves on its own: a frame is sent only when its picture changes.
+  const skyTimer = setInterval(() => {
+    if (view.cfg.sky !== "off") draw();
+  }, 500);
+
+  // The weather for the sky, every quarter of an hour (sooner again after a failure or a move).
+  let weatherTimer: ReturnType<typeof setTimeout> | null = null;
+  let weatherFor = "";
+  const checkWeather = (): void => {
+    weatherTimer = null;
+    if (stopped) return;
+    if (view.cfg.sky !== "weather" || !view.cfg.located) {
+      weatherTimer = setTimeout(checkWeather, 60_000);
+      return;
+    }
+    weatherFor = `${view.cfg.lat.toFixed(2)},${view.cfg.lon.toFixed(2)}`;
+    fetchWeather(view.cfg)
+      .then((w) => {
+        view.weather = w;
+        console.log(`${TAG}: weather: ${weatherWord(w)}, ${w.cover}% cloud`);
+        draw();
+        return 15 * 60_000;
+      })
+      .catch((err: unknown) => {
+        report("weather")(err);
+        return 5 * 60_000;
+      })
+      .then((ms) => {
+        if (!stopped) weatherTimer = setTimeout(checkWeather, ms);
+      });
+  };
+  const weatherNow = (): void => {
+    if (weatherTimer === null) return; // a lookup is under way
+    clearTimeout(weatherTimer);
+    checkWeather();
+  };
+
   // Settings changed on the bar or its web page apply within a few seconds, without restarting the app.
   let settingsKey = "";
   let checkingSettings = false;
@@ -1846,7 +1957,12 @@ function main(): void {
         cfg.headsUp !== view.cfg.headsUp ||
         cfg.show !== view.cfg.show;
       if (cfg.lat !== view.cfg.lat || cfg.lon !== view.cfg.lon) view.started = Date.now();
+      const skyWas = view.cfg.sky;
       view.cfg = cfg;
+      if ((cfg.sky === "weather" && skyWas !== "weather") || `${cfg.lat.toFixed(2)},${cfg.lon.toFixed(2)}` !== weatherFor) {
+        view.weather = null;
+        weatherNow();
+      }
       console.log(`${TAG}: settings changed: watching ${cfg.place} within ${cfg.radius} nm, logo ${cfg.logo ? "on" : "off"}`);
       if (!cfg.located) {
         view.status = "error";
@@ -1873,6 +1989,8 @@ function main(): void {
     saveDay(true);
     clearInterval(settingsTimer);
     clearInterval(pageTimer);
+    clearInterval(skyTimer);
+    if (weatherTimer !== null) clearTimeout(weatherTimer);
     if (pollTimer !== null) clearTimeout(pollTimer);
     // Not detached inside the handler itself: with nothing else left that stops the app mid-callback.
     setTimeout(unbind, 0);
@@ -1918,6 +2036,7 @@ function main(): void {
       console.log(`${TAG}: watching ${cfg.place} within ${cfg.radius} nm`);
       draw();
       schedulePoll(0);
+      checkWeather();
     })
     .then(() => checkSettings())
     .catch(report("start"));
