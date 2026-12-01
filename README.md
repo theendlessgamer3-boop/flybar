@@ -1,6 +1,6 @@
 # FlyBar
 
-The planes flying over you right now, on your BUSY Bar: the airline's symbol, where the flight is from and going to,
+The planes flying over you right now, on your BUSY Bar: the airline, where the flight is from and going to,
 how far along its trip it is, the aircraft, and whether it is climbing or coming down.
 
 ## Setup
@@ -14,7 +14,7 @@ or the BUSY Bar's web page) and fill in **Address or postal code**, e.g. `90210`
 | --- | --- |
 | Location | Auto (default) finds you from your internet connection; or pick a place on the map |
 | Address or postal code | Optional. When filled in, it wins over Location |
-| Show airline logo | On: airline symbol at the left. Off: more room for the flight number and details |
+| Show airline badge | On: the airline's badge at the left. Off: more room for the flight number and details |
 | Planes to show | All planes, airline flights only, or everything except small planes and helicopters |
 | Show planes about to pass over | A plane heading your way shows up to 2 minutes early, with a countdown |
 | Tag rare and military planes | A380s, 747s, freighters like the Dreamlifter, warbirds and military flights get a colored tag |
@@ -42,9 +42,9 @@ or the BUSY Bar's web page) and fill in **Address or postal code**, e.g. `90210`
   the altitude, speed and distance.
 - When the sky is quiet it shows the last plane that flew over and how many passed today; the back display shows
   today's highlights: the farthest trip, the biggest plane and the busiest airline.
-- Airline symbols are drawn for about 50 airlines (Air Canada, WestJet, Porter, Flair, Emirates, Swiss, Delta,
-  United, American, Southwest, KLM, Lufthansa, Korean, Qantas, FedEx, UPS, DHL and more); regional flights show the
-  airline they fly for (Envoy as American, Endeavor as Delta; Republic and SkyWest by the hub they fly to or from). Every other airline gets a badge in its color.
+- Each airline gets a badge in its livery colors with its two-letter code (AC, DL, UA, 5X), about 55 of them in
+  their own colors; regional flights show the airline they fly for (Jazz as Air Canada, Envoy as American; Republic
+  and SkyWest by the hub they fly to or from). Every other airline gets a badge in a color of its own.
 - Wheel: look at another plane nearby (for 30 seconds). OK: next line of info. Start: refresh now. Back: quit.
 
 ## Where the data comes from
@@ -52,8 +52,8 @@ or the BUSY Bar's web page) and fill in **Address or postal code**, e.g. `90210`
 All free and without an account or key: live positions from [adsb.fi](https://adsb.fi) (every 15 s), routes from
 [adsbdb](https://www.adsbdb.com), automatic location from [ipwho.is](https://ipwho.is) (ipapi.co as a backup),
 addresses from [Photon](https://photon.komoot.io) (OpenStreetMap; Nominatim as a backup). Routes are looked up by flight number and are sometimes out of date;
-FlyBar turns a route around when the plane is clearly flying it the other way. The airline symbols are simple
-pixel drawings made for this app.
+FlyBar turns a route around when the plane is clearly flying it the other way. The badges show
+airline colors and codes only, no airline's logo or mark.
 
 ## Privacy
 
@@ -99,8 +99,9 @@ npm run app:run       # starts it
 npm run typecheck
 ```
 
-- **Airline symbols** are drawn as shapes in `tools/draw-logos.mjs`, which writes smooth-edged 16x16 PNGs to
-  `src/images/logo_XXX.png`. After changing one, run `node tools/draw-logos.mjs` (`--sheet` also writes an enlarged
-  `logo-sheet.png` of them all, next to the project folder).
+- **Airline badges** are listed in `tools/draw-logos.mjs` (code and livery colors), which writes smooth-edged 16x16
+  PNGs to `src/images/logo_XXX.png` and the codes to `src/logo-list.ts`. After changing one, run
+  `node tools/draw-logos.mjs` (`--sheet` also writes an enlarged `logo-sheet.png` of them all, next to the project
+  folder).
 - **The chime** is made by `tools/make-chime.mjs`, which writes `src/sounds/chime_soft.snd`, `chime_medium.snd` and
   `chime_loud.snd`: raw 16-bit little-endian mono samples at 44.1 kHz, as the BUSY Bar's own sound converter makes them.

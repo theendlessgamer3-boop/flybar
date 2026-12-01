@@ -3,7 +3,7 @@ import { loadValues } from "@shared/settings";
 import manifest from "./appmeta/manifest.json";
 import { airlineColor, shortAirline, wantsDarkText } from "./airlines";
 import { aircraftName } from "./aircraft";
-import { BRAND_IATA, brandOf, logoPath } from "./logos";
+import { BRAND_IATA, badgeText, brandOf, logoPath } from "./logos";
 
 
 /**
@@ -713,7 +713,7 @@ function pixels(id: string, x: number, y: number, rows: string[], color: string,
 let lastLogo = "images/logo_ACA.png";
 function logoEl(path: string | null): El {
   if (path) lastLogo = path;
-  return { id: "logo", type: "image", path: path || lastLogo, x: 0, y: 0, align: "top_left", z_index: 2, opacity: path ? 100 : 0 };
+  return { id: "logo", type: "image", path: path || lastLogo, x: 0, y: 0, align: "top_left", z_index: 1, opacity: path ? 100 : 0 };
 }
 
 /** A 16x16 badge with rounded corners. */
@@ -985,9 +985,11 @@ function frontFrame(v: View): El[] {
   const logo = wide ? null : logoPath(pre);
   els.push(logoEl(logo));
   if (logo) {
+    // The airline's badge in its livery colors, with its two-letter code on it.
+    const bt = badgeText(pre);
     els.push(pixels("tile", 0, 0, TILE, color, 1, false, false));
     els.push(pixels("badge", 3, 4, PLANE_M, WHITE, 3, false, false));
-    els.push(text("code", 8, 8, " ", "small", WHITE, "center"));
+    els.push(text("code", 8, 8, bt ? bt.code : " ", "small", bt ? bt.color : WHITE, "center"));
   } else {
     els.push(pixels("tile", 0, 0, TILE, color, 1, false, !wide));
     els.push(pixels("badge", 3, 4, PLANE_M, WHITE, 3, false, !wide && !code));
