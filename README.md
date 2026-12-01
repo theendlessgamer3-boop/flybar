@@ -5,10 +5,35 @@ how far along its trip it is, the aircraft, and whether it is climbing or coming
 
 ## Setup
 
-Install it and open it. That's all: FlyBar finds your location from your internet connection.
+Install it and open it. FlyBar finds your area from your internet connection, but that is only roughly where your
+internet provider is, often a few kilometres off. For "overhead" to mean over your home, enter your postal code.
 
-If the planes it shows aren't the ones over your house, open FlyBar's settings (on the BUSY Bar: APPS, FlyBar, Setup;
-or the BUSY Bar's web page) and fill in **Address or postal code**, e.g. `90210` or `10 Downing St, London`.
+## Setting your location by postal code
+
+1. Open FlyBar's settings, either way:
+   - on the BUSY Bar: **APPS**, then **FlyBar**, then **Setup**;
+   - or on the BUSY Bar's web page (its address is in the BUSY app): **Apps**, then **FlyBar**.
+2. In **Address or postal code**, type one of these:
+
+   | Where you live | Type | For example |
+   | --- | --- | --- |
+   | Canada | your postal code, with or without the space | `M9W 5L7` or `m9w5l7` |
+   | United States | your 5-digit ZIP code (ZIP+4 works too) | `90210` or `02108-1234` |
+   | Anywhere | a street address with its city | `350 5th Ave, New York` or `301 Front St W, Toronto` |
+   | Anywhere | a nearby intersection or landmark with its city | `Yonge and Bloor, Toronto` |
+
+3. Save. There is no autofill or list to pick from: FlyBar looks the text up when it is saved.
+4. Check what it found. Within a few seconds the front display shows the neighbourhood (for example **ETOBICOKE** or
+   **NEAR SEATTLE**) between **SCANNING SKY** and the other lines, and the back display says **Near ...** with
+   "Is that you?" for the first few minutes.
+5. If the place is wrong, type a street address instead: ZIP codes cover a wide area and a few are placed oddly in
+   the map data, while a street address is exact.
+
+To go back to automatic, empty **Address or postal code** and save. What you type stays on your BUSY Bar; it is
+looked up once, with Zippopotam.us for a US ZIP code and OpenStreetMap's free address services (Photon,
+Nominatim) for anything else, and nothing else is sent.
+
+## Settings
 
 | Setting | What it does |
 | --- | --- |
@@ -52,7 +77,8 @@ or the BUSY Bar's web page) and fill in **Address or postal code**, e.g. `90210`
 
 All free and without an account or key: live positions from [adsb.fi](https://adsb.fi) (every 15 s), routes from
 [adsbdb](https://www.adsbdb.com), automatic location from [ipwho.is](https://ipwho.is) (ipapi.co as a backup),
-addresses from [Photon](https://photon.komoot.io) (OpenStreetMap; Nominatim as a backup). Routes are looked up by flight number and are sometimes out of date;
+US ZIP codes from [Zippopotam.us](https://zippopotam.us), other addresses and postal codes from
+[Photon](https://photon.komoot.io) (OpenStreetMap; Nominatim as a backup). Routes are looked up by flight number and are sometimes out of date;
 FlyBar turns a route around when the plane is clearly flying it the other way. The badges show
 airline colors and codes only, no airline's logo or mark.
 
@@ -64,7 +90,8 @@ requests, all over HTTPS:
 - **adsb.fi** is asked for the planes around your area, rounded to about a kilometre: never your exact spot. The
   distance and direction to each plane are worked out on the bar from the exact location.
 - **ipwho.is** (or ipapi.co) sees your internet address once, when the location is automatic, to find your city.
-- **Photon** (or Nominatim) gets the address or postal code you type in settings, once, to find where it is.
+- **Zippopotam.us** (a US ZIP code) or **Photon** (or Nominatim; anything else) gets the address or postal code you
+  type in settings, once, to find where it is.
 - **adsbdb** is asked about flight numbers (ACA603), not about you.
 
 Your settings and today's highlights are kept on the bar only.

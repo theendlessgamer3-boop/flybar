@@ -932,14 +932,25 @@ function basePages(p: Plane, r: Route | null | undefined, cfg: Config): Page[] {
   return pages;
 }
 
+/** Where FlyBar is watching, without how it found out: "Etobicoke". */
+function placeName(cfg: Config): string {
+  return cfg.located ? cfg.place.replace(/ \((auto|address)\)$/, "") : "";
+}
+
 /** The title card's second line: scanning the sky, and now and then the last plane and how many passed today. */
 function quietLine(v: View, wide: boolean): string {
-  const phase = v.page % 9;
-  if (v.last && phase >= 3 && phase < 6) {
+  const phase = v.page % 12;
+  const place = placeName(v.cfg);
+  if (place && phase >= 3 && phase < 6) {
+    const max = wide ? 16 : 12;
+    const near = `NEAR ${place.toUpperCase()}`;
+    return near.length <= max ? near : cut(place.toUpperCase(), max);
+  }
+  if (v.last && phase >= 6 && phase < 9) {
     const name = flightName(v.last.plane, routeFor(v.last.plane, v.cfg));
     return cut(`LAST ${name} ${ago(v.last.at)}`, wide ? 16 : 12);
   }
-  if (v.today > 0 && phase >= 6) return `${v.today} TODAY`;
+  if (v.today > 0 && phase >= 9) return `${v.today} TODAY`;
   return wide ? "SCANNING THE SKY" : "SCANNING SKY";
 }
 
@@ -1202,7 +1213,8 @@ function backFrame(v: View): El[] {
     title = v.status === "error" ? "No signal" : v.status === "loading" ? "Scanning..." : v.day.count > 0 ? `Today: ${v.day.count}` : "No planes";
     big = v.status === "error" ? "OFFLINE" : v.status === "loading" ? "" : near ? `${near} NEAR` : "CLEAR";
     const auto = / \(auto\)$/.test(v.cfg.place);
-    cities = v.cfg.located ? `Near ${v.cfg.place.replace(/ \(auto\)$/, "")}` : "No location";
+    const typed = / \(address\)$/.test(v.cfg.place);
+    cities = !v.cfg.located ? "No location" : `Near ${placeName(v.cfg)}`.length <= W ? `Near ${placeName(v.cfg)}` : placeName(v.cfg);
     const a = v.last ? ago(v.last.at) : "";
     l0 = v.last ? `Last ${flightName(v.last.plane, routeFor(v.last.plane, v.cfg))}` : "Start: refresh";
     l1 = v.last ? (a === "NOW" ? "just now" : a.slice(-1) === "M" ? `${a.slice(0, -1)} min ago` : `${a.slice(0, -1)} h ago`) : "Back: quit";
@@ -1219,6 +1231,11 @@ function backFrame(v: View): El[] {
       l0 = "Found online.";
       l1 = "Wrong? Add a";
       l2 = "postal code";
+    } else if (typed && Date.now() - v.started < 3 * 60_000) {
+      // The first minutes after an address is set: the place it matched is named above.
+      l0 = "Is that you?";
+      l1 = "If not, check";
+      l2 = "the address";
     } else if (v.day.count > 0) {
       // Today's highlights, one at a time.
       const d = v.day;
@@ -1380,7 +1397,7 @@ function rememberLocation(f: Found): void {
   }
 }
 
-const GEO_KEY = "address_location";
+const GEO_KEY = "address_location_v2";
 
 /**
  * Finds an address or postal code: Photon (OpenStreetMap) first, biased toward `near` so a bare postal code picks the
@@ -1397,20 +1414,42 @@ async function geocode(address: string, near: Found | null): Promise<Found | nul
     // Look it up again.
   }
 
-  const q = encodeURIComponent(address);
-  const bias = near ? `&lat=${near.lat.toFixed(2)}&lon=${near.lon.toFixed(2)}` : "";
+  // A US ZIP code alone (90210, 02108-1234) is looked up as one, since other countries use five-digit postcodes too
+  // and a plain search can land in Spain or Finland. Canadian postal codes (M9W 5L7) are unique: the search finds them.
+  const zip = /^\s*(\d{5})(?:-\d{4})?\s*$/.exec(address);
   let found: Found | null = null;
-  try {
+  if (zip) {
+    try {
+      // Zippopotam.us: the centre of every US ZIP code, free and without a key.
+      const res = await fetch(`https://api.zippopotam.us/us/${zip[1]}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const d = (await res.json()) as { places?: Array<{ latitude?: string; longitude?: string; "place name"?: string }> };
+      const f = d.places && d.places[0];
+      if (f && validCoords(Number(f.latitude), Number(f.longitude))) {
+        found = { lat: Number(f.latitude), lon: Number(f.longitude), city: ascii(f["place name"] || zip[1]) };
+      }
+    } catch (err) {
+      console.error(`${TAG}: ZIP code lookup: ${String((err as { message?: unknown })?.message ?? err)}`);
+    }
+  }
+
+  const q = encodeURIComponent(zip ? `${zip[1]}, USA` : address);
+  const bias = near ? `&lat=${near.lat.toFixed(2)}&lon=${near.lon.toFixed(2)}` : "";
+  if (!found) try {
     const res = await fetch(`https://photon.komoot.io/api/?q=${q}&limit=1${bias}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const d = (await res.json()) as {
-      features?: Array<{ geometry?: { coordinates?: number[] }; properties?: { name?: string; city?: string; street?: string } }>;
+      features?: Array<{
+        geometry?: { coordinates?: number[] };
+        properties?: { name?: string; city?: string; street?: string; district?: string; locality?: string };
+      }>;
     };
     const f = d.features && d.features[0];
     const c = f && f.geometry && f.geometry.coordinates;
     if (c && validCoords(Number(c[1]), Number(c[0]))) {
       const pr = f.properties ?? {};
-      found = { lat: Number(c[1]), lon: Number(c[0]), city: ascii(pr.city || pr.name || pr.street || address) };
+      // The neighbourhood when there is one (Etobicoke), else the city: what is shown to say where it looked.
+      found = { lat: Number(c[1]), lon: Number(c[0]), city: ascii(pr.district || pr.locality || pr.city || pr.name || pr.street || address) };
     }
   } catch (err) {
     console.error(`${TAG}: address lookup (photon): ${String((err as { message?: unknown })?.message ?? err)}`);
@@ -1421,10 +1460,12 @@ async function geocode(address: string, near: Found | null): Promise<Found | nul
         headers: { "User-Agent": "FlyBar BUSY Bar app" },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const d = (await res.json()) as Array<{ lat?: string; lon?: string; name?: string }>;
+      const d = (await res.json()) as Array<{ lat?: string; lon?: string; name?: string; display_name?: string }>;
       const f = d[0];
       if (f && validCoords(Number(f.lat), Number(f.lon))) {
-        found = { lat: Number(f.lat), lon: Number(f.lon), city: ascii(f.name || address) };
+        // "M9W 5L7, Etobicoke, Toronto, ..." -> "Etobicoke".
+        const parts = String(f.display_name ?? "").split(",").map((x) => x.trim());
+        found = { lat: Number(f.lat), lon: Number(f.lon), city: ascii(parts[1] || f.name || address) };
       }
     } catch (err) {
       console.error(`${TAG}: address lookup (nominatim): ${String((err as { message?: unknown })?.message ?? err)}`);
@@ -1456,7 +1497,7 @@ async function readConfig(): Promise<Config> {
     if (found) {
       cfg.lat = found.lat;
       cfg.lon = found.lon;
-      cfg.place = address;
+      cfg.place = `${found.city || address} (address)`;
       cfg.located = true;
       return cfg;
     }
@@ -1804,6 +1845,7 @@ function main(): void {
         cfg.maxAlt !== view.cfg.maxAlt ||
         cfg.headsUp !== view.cfg.headsUp ||
         cfg.show !== view.cfg.show;
+      if (cfg.lat !== view.cfg.lat || cfg.lon !== view.cfg.lon) view.started = Date.now();
       view.cfg = cfg;
       console.log(`${TAG}: settings changed: watching ${cfg.place} within ${cfg.radius} nm, logo ${cfg.logo ? "on" : "off"}`);
       if (!cfg.located) {
