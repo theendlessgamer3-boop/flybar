@@ -19,8 +19,9 @@ export type SettingsValues = Record<string, unknown>;
  */
 export async function loadValues(): Promise<SettingsValues | null> {
   try {
-    // No timeout from busy-lib: its timer cannot cancel a request on the BUSY Bar and only throws when it fires.
-    const answer: unknown = await device.AppsSettingsGet({ app_id: manifest.id }, { timeout: 0 });
+    // busy-lib's timer cannot cancel a request on the BUSY Bar and only throws when it fires: make it long enough never
+    // to. (A timeout of 0 is worse: busy-lib then clears a timer it never set, and the bar logs that on every call.)
+    const answer: unknown = await device.AppsSettingsGet({ app_id: manifest.id }, { timeout: 60_000 });
     const values = (answer as { values?: unknown } | null)?.values;
     return values !== null && typeof values === "object" ? (values as SettingsValues) : null;
   } catch {

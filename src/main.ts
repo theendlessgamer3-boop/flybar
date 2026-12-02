@@ -19,8 +19,8 @@ import { FAIR, skyTickMs, skyXpm, weatherOf, weatherWord, type SkyPlane, type We
 
 const APP = manifest.id;
 const TAG = "flybar";
-/** Calls to the BUSY Bar without busy-lib's own timer (see draw()). */
-const NO_TIMEOUT = { timeout: 0 };
+/** busy-lib's timer for calls to the BUSY Bar, long enough never to fire (see draw()). */
+const LONG_TIMEOUT = { timeout: 60_000 };
 
 const POLL_MS = 15_000;
 const POLL_MAX_MS = 120_000;
@@ -1711,10 +1711,10 @@ function main(): void {
     drawing = true;
     const request: Record<string, unknown> = { application_name: APP, priority: 50, elements: changed };
     if (blink) request.led_notification_color = blink;
-    // No timeout from busy-lib: its timer cannot cancel a request on the BUSY Bar (no DOMException there), and when
-    // a slow draw outlives it, it only throws "Expected a function". One draw is in flight at a time anyway.
+    // busy-lib's 3 s timer cannot cancel a request on the BUSY Bar (no DOMException there): when a slow draw outlived
+    // it, it only threw "Expected a function". A long one never fires; 0 is worse (it clears a timer it never set).
     device
-      .DisplayDraw(request as never, NO_TIMEOUT)
+      .DisplayDraw(request as never, LONG_TIMEOUT)
       .catch((err: unknown) => {
         // Forget what failed so the next frame sends it again.
         for (let i = 0; i < changed.length; i++) delete sent[changed[i].id];
@@ -1828,7 +1828,7 @@ function main(): void {
             if (!alertOf(planes[i], view.cfg) || chimed.indexOf(planes[i].hex) >= 0) continue;
             chimed.push(planes[i].hex);
             if (chimed.length > 50) chimed.shift();
-            device.AudioPlay({ application_name: APP, path: `sounds/chime_${view.cfg.chimeVolume}.snd` } as never, NO_TIMEOUT).catch(report("chime"));
+            device.AudioPlay({ application_name: APP, path: `sounds/chime_${view.cfg.chimeVolume}.snd` } as never, LONG_TIMEOUT).catch(report("chime"));
             break;
           }
         }
