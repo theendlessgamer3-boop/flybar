@@ -801,6 +801,25 @@ const LEVEL = [".....", "...#.", "#####", "...#.", "....."];
 const BLANK5 = [".....", ".....", ".....", ".....", "....."];
 const INCOMING = ["#....", "##...", "###..", "##...", "#...."];
 
+/**
+ * Arrows to where the plane is, map style (north up): N, NE, E, SE, S, SW, W, NW. Their heads are filled, so they do
+ * not read as the climb and descent arrows of the altitude page.
+ */
+const ARROWS: string[][] = (() => {
+  const n = ["..#..", ".###.", "#####", "..#..", "..#.."];
+  const ne = ["..###", "...##", "..#.#", ".#...", "#...."];
+  const e = ["..#..", "..##.", "#####", "..##.", "..#.."];
+  const flipV = (r: string[]): string[] => r.slice().reverse();
+  const flipH = (r: string[]): string[] => r.map((s) => s.split("").reverse().join(""));
+  const se = flipV(ne);
+  return [n, ne, e, se, flipV(n), flipH(se), flipH(e), flipH(ne)];
+})();
+
+/** The arrow for a bearing, or none when the bearing is not known. */
+function arrowFor(deg: number | null): string[] | null {
+  return deg === null ? null : ARROWS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
 const C_ROUTE = "#FFFFFFFF";
 const C_PLANE = "#FFC23DFF";
 const C_FLIGHT = "#8FD8FFFF";
@@ -946,6 +965,8 @@ function basePages(p: Plane, r: Route | null | undefined, cfg: Config): Page[] {
   const priv = !isAirlineCall(p.call);
   const dist = `${fmtDist(p.dst, cfg.metric, true)} ${compass(p.dir)}`;
   const page = (text: string, color: string): Page => ({ icon: null, iconColor: NONE, text, color });
+  // How far and which way, with an arrow to it as on a map (north up): "3.2KM NE".
+  const distPage: Page = { icon: arrowFor(p.dir), iconColor: C_DIST, text: dist, color: C_DIST };
   const altPage = (text: string): Page => ({ icon: climb.rows, iconColor: climb.color, text, color: climb.color });
 
   // The airline with the flight number: "DELTA 8842", or "AIR CANADA" then "AC603" when both do not fit.
@@ -965,7 +986,7 @@ function basePages(p: Plane, r: Route | null | undefined, cfg: Config): Page[] {
     if (r && r.toCity) pages.push(page(`TO ${r.toCity}`, C_CITY));
     if (r && r.fromCity) pages.push(page(`FROM ${r.fromCity}`, C_CITY));
     if (priv) pages.push(page("PRIVATE FLIGHT", C_CITY));
-    pages.push(page(dist, C_DIST));
+    pages.push(distPage);
     return pages;
   }
   // Beside the logo: 12 characters a line.
@@ -975,7 +996,7 @@ function basePages(p: Plane, r: Route | null | undefined, cfg: Config): Page[] {
   pages.push(page(modelName(p, 12), C_FLIGHT));
   if (r && r.toCity) pages.push(page(`TO ${r.toCity}`, C_CITY));
   pages.push(altPage(alt));
-  pages.push(page(dist, C_DIST));
+  pages.push(distPage);
   return pages;
 }
 

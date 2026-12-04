@@ -237,6 +237,8 @@ export function skyTickMs(w: Weather): number {
 }
 
 // Bytes, not floats: a quarter of the memory, and values stay within 0-255 by themselves.
+/** The brightest the sky may be before it is softened (0-255), so that the text over it stays easy to read. */
+const KNEE = 68;
 const OUT = new Uint8ClampedArray(SKY_W * SKY_H * 3);
 const MASK = new Uint8Array(SKY_W * SKY_H);
 const IDX = new Uint8Array(SKY_W * SKY_H);
@@ -362,10 +364,11 @@ export function renderSky(s: SkyScene): Uint8ClampedArray {
     const sx = sunX;
     const sy = Math.max(2, yOf(Math.max(sunE, 0)) + (sunE < 0 ? -sunE * 1.5 : 0));
     const warm = clamp01(1 - sunE / 15);
-    const core = mix([255, 226, 140], [255, 118, 36], warm);
-    const halo = mix([120, 100, 50], [130, 50, 20], warm);
+    // Muted on purpose: the text is drawn over it, and a full-strength sun drowned out the amber and white letters.
+    const core = mix([185, 162, 98], [190, 88, 28], warm);
+    const halo = mix([84, 70, 36], [96, 38, 16], warm);
     const a = 1 - veil;
-    const bloom = mix([110, 96, 60], [150, 64, 22], warm);
+    const bloom = mix([70, 60, 38], [100, 44, 16], warm);
     for (let dy = -8; dy <= 8; dy++) {
       for (let dx = -12; dx <= 12; dx++) {
         const r = Math.sqrt(dx * dx * 0.55 + dy * dy);
@@ -538,6 +541,17 @@ export function renderSky(s: SkyScene): Uint8ClampedArray {
     for (let k = 0; k < WINDOWS.length; k++) {
       const [x, y] = WINDOWS[k];
       if (hash(k, hour, 61) < 0.42) put(x, y, [150, 104, 40], 0.75 * evening);
+    }
+  }
+  // 10. The text is drawn over the sky: past a brightness the sky stays readable behind, anything brighter (the sun,
+  // a lit cloud top, a contrail) is pressed down, so it still shows but never rivals the letters.
+  for (let i = 0; i < W * H * 3; i += 3) {
+    const lum = 0.3 * out[i] + 0.59 * out[i + 1] + 0.11 * out[i + 2];
+    if (lum > KNEE) {
+      const k = (KNEE + (lum - KNEE) * 0.3) / lum;
+      out[i] *= k;
+      out[i + 1] *= k;
+      out[i + 2] *= k;
     }
   }
   return out;
